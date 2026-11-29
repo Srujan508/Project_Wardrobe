@@ -171,7 +171,7 @@ def page(make_page):
 
 
 def open_app(page, tab: str | None = None):
-    page.goto("/" + (f"#{tab}" if tab else ""))
+    page.goto("/app" + (f"#{tab}" if tab else ""))
     page.wait_for_selector("body[data-ready='true']")
     return page
 

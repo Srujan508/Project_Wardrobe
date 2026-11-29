@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
 <meta name="description" content="Outfit suggestions from your own closet.">
 <title>AI Wardrobe Stylist</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f5bd3'/%3E%3Cpath d='M16 8a3 3 0 0 1 3 3c0 1.3-1 2-2 2.6V15l9 6.2c.9.6.5 1.8-.6 1.8H6.6c-1.1 0-1.5-1.2-.6-1.8L15 15v-2.4' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script src="/static/theme-boot.js"></script>
+<link rel="stylesheet" href="/static/theme.css">
 <link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/app-theme.css">
 <script type="module" src="/static/app.js"></script>
 </head>
 <body>
@@ -16,13 +18,16 @@
 <header class="site-header">
   <div class="wrap header-row">
     <div class="brand">
-      <h1>AI Wardrobe Stylist</h1>
+      <h1><a class="brand-home" href="/" aria-label="Wardrobe Stylist home"><span class="brand-mark" aria-hidden="true"></span>Wardrobe<em>Stylist</em></a></h1>
       <p class="tagline">Outfit suggestions from your own closet.</p>
     </div>
-    <p class="model-badge" id="model-badge" data-state="loading">
-      <span class="dot" aria-hidden="true"></span>
-      <span id="model-text">Connecting…</span>
-    </p>
+    <div class="header-end">
+      <div data-palette-switch></div>
+      <p class="model-badge" id="model-badge" data-state="loading">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="model-text">Connecting…</span>
+      </p>
+    </div>
   </div>
   <div class="wrap">
     <div class="tablist" role="tablist" aria-label="Sections" id="tablist">
@@ -47,7 +52,8 @@
   <!-- ============================================================ Get Styled -->
   <section class="panel" role="tabpanel" id="panel-styled" aria-labelledby="tab-styled" tabindex="0">
     <h2 class="panel-title">Get Styled</h2>
-    <p class="panel-lead">Pick an occasion and the weather. Outfits are built only from clothes in your wardrobe.</p>
+    <p class="panel-lead">A styling session in three choices. Outfits are built only from clothes in your wardrobe.</p>
+    <div class="session-summary" id="session-summary" aria-label="What your wardrobe has"></div>
     <form class="styled-form" id="styled-form" novalidate>
       <div class="field">
         <label for="occasion">Occasion</label>
@@ -82,6 +88,16 @@
     <h2 class="panel-title">My Wardrobe</h2>
     <p class="panel-lead">Fix any type or color the AI got wrong; suggestions use your corrections.</p>
     <div class="chips" role="group" aria-label="Filter by category" id="filter-chips"></div>
+    <div class="archive-tools">
+      <div class="field">
+        <label for="wardrobe-search">Search</label>
+        <input id="wardrobe-search" type="search" placeholder="e.g. navy blazer" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="wardrobe-color">Colour</label>
+        <select id="wardrobe-color"><option value="">All colours</option></select>
+      </div>
+    </div>
     <p class="sr-status visually-hidden" id="wardrobe-status" role="status" aria-live="polite"></p>
     <div class="error-inline" id="wardrobe-error" role="alert" hidden></div>
     <div id="wardrobe-grid" class="item-grid" aria-busy="false"></div>
@@ -168,6 +184,18 @@
 <footer class="site-footer wrap">
   <p>Compatibility scores are model estimates learned from Polyvore outfits, not a measure of how good you look.</p>
 </footer>
+
+<dialog class="dialog item-dialog" id="item-dialog" aria-labelledby="item-dialog-title">
+  <div class="item-dialog-body">
+    <div class="img-well item-dialog-img"><img id="item-dialog-img" alt="" width="640" height="640"></div>
+    <div class="item-dialog-info">
+      <h2 id="item-dialog-title"></h2>
+      <dl id="item-dialog-meta" class="item-dialog-meta"></dl>
+      <p class="hint">Edit the type and colour on the item's card. Suggestions use your corrections.</p>
+      <button type="button" class="btn" id="item-dialog-close">Close</button>
+    </div>
+  </div>
+</dialog>
 
 <dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
   <form method="dialog">

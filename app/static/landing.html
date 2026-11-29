@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wardrobe Stylist</title>
+<meta name="description" content="Discover better outfits, understand your style, and find combinations that work, powered by an outfit-compatibility model trained on 17,000 real outfits.">
+<script src="/static/theme-boot.js"></script>
+<link rel="preload" href="/static/fonts/bodoni-moda-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/theme.css">
+<link rel="stylesheet" href="/static/landing.css">
+<script src="/static/vendor/gsap.min.js" defer></script>
+<script src="/static/vendor/ScrollTrigger.min.js" defer></script>
+<script type="module" src="/static/landing.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <a class="brand" href="/" aria-label="Wardrobe Stylist, home">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-word">Wardrobe<em>Stylist</em></span>
+  </a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="#story">Atelier</a>
+    <a href="#ai">The AI</a>
+    <a href="#map">Compatibility map</a>
+    <a href="#results">Results</a>
+    <span class="nav-indicator" aria-hidden="true"></span>
+  </nav>
+  <div class="nav-end">
+    <div data-palette-switch></div>
+    <a class="btn btn-primary btn-sm magnetic" href="/app">Open the stylist</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+      <span></span><span></span>
+    </button>
+  </div>
+</header>
+<div class="mobile-menu" id="mobile-menu" hidden>
+  <a href="#story">Atelier</a>
+  <a href="#ai">The AI</a>
+  <a href="#map">Compatibility map</a>
+  <a href="#results">Results</a>
+  <div data-palette-switch></div>
+  <a class="btn btn-primary" href="/app">Open the stylist</a>
+</div>
+
+<main id="main">
+  <!-- ======================================================== HERO -->
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow" data-anim="fade">A digital atelier · AI outfit compatibility</p>
+        <h1 class="hero-title" id="hero-title">
+          <span class="line"><span>Your wardrobe.</span></span>
+          <span class="line"><span>Reimagined by</span></span>
+          <span class="line"><span><em>intelligence.</em></span></span>
+        </h1>
+        <p class="hero-sub" data-anim="fade">Discover better outfits, understand your style, and find combinations that
+          work, powered by a model trained on 17,000 real outfits.</p>
+        <div class="hero-cta" data-anim="fade">
+          <a class="btn btn-primary btn-lg magnetic" href="/app#wardrobe">Explore your wardrobe <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost btn-lg" href="#ai">Discover the AI</a>
+        </div>
+      </div>
+      <div class="hero-stage" aria-hidden="true">
+        <canvas class="atelier" id="atelier"></canvas>
+        <div class="float-card fc-1" data-depth="0.6"><span class="mono">FashionCLIP</span><b>512</b><small>numbers describe each piece</small></div>
+        <div class="float-card fc-2" data-depth="1"><span class="mono">Held-out test AUC</span><b>0.894</b><small>compatibility, chance is 0.5</small></div>
+        <div class="float-card fc-3" data-depth="0.8"><span class="mono">Calibration</span><b>±1.5%</b><small>average error of shown scores</small></div>
+      </div>
+    </div>
+    <p class="hero-note" data-anim="fade">The dress form is an illustration. The app scores your own photos; it doesn't do virtual try-on.</p>
+    <a class="scroll-cue" href="#story" aria-label="Scroll to the next section"><span></span></a>
+  </section>
+
+  <!-- ======================================================== EDITORIAL STORY -->
+  <section class="story" id="story" aria-labelledby="story-title">
+    <div class="story-text">
+      <p class="eyebrow">The atelier</p>
+      <h2 id="story-title" class="story-title">A white shirt looks most like other white shirts. <em>You don't wear two.</em></h2>
+      <p class="story-body">Most image AI can only say what looks alike. This model learned the other question, the one a
+        stylist answers: what goes <em>with</em> this? It learned it from 17,000 outfits that real people put together
+        by hand.</p>
+      <a class="text-link" href="/app#add">Add your first piece <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="story-gallery" id="story-gallery" aria-label="Pieces from your wardrobe"></div>
+  </section>
+
+  <!-- ======================================================== HOW THE AI DECIDES (live) -->
+  <section class="ai" id="ai" aria-labelledby="ai-title">
+    <div class="ai-head">
+      <p class="eyebrow">Inside the AI, live from your wardrobe</p>
+      <h2 id="ai-title">Every pair, <em>weighed.</em></h2>
+    </div>
+    <div class="ai-grid">
+      <ol class="ai-steps">
+        <li><span class="mono">01</span><h3>Read</h3><p>Each photo is cut out, placed on white, and read by FashionCLIP as 512 numbers, along with its type and main colour.</p></li>
+        <li><span class="mono">02</span><h3>Map</h3><p>A projector for each category moves those numbers into one shared space, where pieces that were worn together sit close.</p></li>
+        <li><span class="mono">03</span><h3>Score</h3><p>A second network scores every pair of pieces. The outfit's score is their average, so one clash is enough to sink it.</p></li>
+        <li><span class="mono">04</span><h3>Choose</h3><p>For the occasion and weather, every possible outfit is ranked, the list is kept varied, and each pick is explained.</p></li>
+      </ol>
+      <div class="ai-live" id="ai-live" aria-live="polite">
+        <div class="skeleton" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================== COMPATIBILITY MAP -->
+  <section class="map" id="map" aria-labelledby="map-title">
+    <canvas class="space" id="space" aria-hidden="true"></canvas>
+    <div class="map-panel">
+      <p class="eyebrow">The compatibility space</p>
+      <h2 id="map-title">3,106 pieces. <em>650 outfits.</em> One map.</h2>
+      <p class="map-lede" id="map-lede">Real held-out items, placed by the trained model. Each thread is one outfit that a
+        person put together. Pieces of the same outfit sit about 21% closer here than random pairs.</p>
+      <div class="map-filters" id="map-filters" role="group" aria-label="Show or hide categories"></div>
+      <div class="map-info" id="map-info" aria-live="polite"></div>
+    </div>
+    <div class="map-controls" role="toolbar" aria-label="Map controls">
+      <button type="button" class="icon-btn" id="map-zoom-in" aria-label="Zoom in">+</button>
+      <button type="button" class="icon-btn" id="map-zoom-out" aria-label="Zoom out">−</button>
+      <button type="button" class="icon-btn wide" id="map-next">Next outfit</button>
+      <button type="button" class="icon-btn wide" id="map-reset">Reset view</button>
+    </div>
+    <p class="map-hint"><span class="only-pointer">Drag to turn · point at a dot to trace its outfit · click the map, then scroll to zoom</span><span class="only-touch">Drag to turn · pinch to zoom · tap a dot to trace its outfit</span></p>
+    <noscript><p class="map-hint">The interactive map needs JavaScript.</p></noscript>
+  </section>
+
+  <!-- ======================================================== RESULTS -->
+  <section class="results" id="results" aria-labelledby="results-title">
+    <div class="results-head">
+      <p class="eyebrow">Results, on held-out test outfits</p>
+      <h2 id="results-title">Measured, not <em>promised.</em></h2>
+    </div>
+    <div class="metrics">
+      <div class="metric"><span class="metric-v" data-count="0.894" data-decimals="3">0.894</span>
+        <span class="metric-l">compatibility AUC<br><small>0.5 is guessing, 1.0 is perfect</small></span></div>
+      <div class="metric"><span class="metric-v" data-count="62.2" data-decimals="1" data-suffix="%">62.2%</span>
+        <span class="metric-l">fill-in-the-blank accuracy<br><small>chance is 25%</small></span></div>
+      <div class="metric"><span class="metric-v" data-count="1.5" data-decimals="1" data-suffix="%">1.5%</span>
+        <span class="metric-l">average calibration error<br><small>of the percentages you see</small></span></div>
+      <div class="metric"><span class="metric-v" data-count="152785" data-decimals="0">152,785</span>
+        <span class="metric-l">product photos<br><small>in the training data</small></span></div>
+    </div>
+    <div class="compare" role="img" aria-label="Test AUC: random guess 0.495, ResNet50 similarity 0.578, colour histogram 0.704, FashionCLIP alone 0.753, this model 0.894.">
+      <div class="cmp-row"><span>Random guess</span><i style="--v: 0.495"></i><b>0.495</b></div>
+      <div class="cmp-row"><span>ResNet50 similarity</span><i style="--v: 0.578"></i><b>0.578</b></div>
+      <div class="cmp-row"><span>Colour histogram</span><i style="--v: 0.704"></i><b>0.704</b></div>
+      <div class="cmp-row"><span>FashionCLIP alone</span><i style="--v: 0.753"></i><b>0.753</b></div>
+      <div class="cmp-row is-ours"><span>This model</span><i style="--v: 0.894"></i><b>0.894</b></div>
+    </div>
+    <p class="muted small">Official Polyvore Outfits test set: 30,290 outfits and 15,145 fill-in-the-blank questions the
+      model never saw. Bars start at 0.40.</p>
+  </section>
+
+  <!-- ======================================================== FINAL CTA -->
+  <section class="final" aria-labelledby="final-title">
+    <p class="eyebrow">Your fitting room is open</p>
+    <h2 id="final-title">Step into<br>your <em>atelier.</em></h2>
+    <div class="final-cta">
+      <a class="btn btn-primary btn-lg magnetic" href="/app">Open the stylist <span aria-hidden="true">→</span></a>
+      <a class="btn btn-ghost btn-lg" href="/app#add">Add your first piece</a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span class="brand-word">Wardrobe<em>Stylist</em></span>
+  <span class="muted">Self-hosted. Your photos never leave the server you run it on.</span>
+  <nav aria-label="Footer">
+    <a href="/app">Stylist</a>
+    <a href="/app#study">Style study</a>
+    <a href="/docs">API</a>
+  </nav>
+</footer>
+</body>
+</html>

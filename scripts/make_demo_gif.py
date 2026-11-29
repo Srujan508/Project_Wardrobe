@@ -75,7 +75,7 @@ def main() -> None:
             with sync_playwright() as p:
                 browser = p.chromium.launch()
                 page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT}, color_scheme="light")
-                page.goto(base)
+                page.goto(base + "/app")
                 expect(page.locator("#suggest-btn")).to_be_enabled(timeout=60_000)
                 shot(page, 1800)                                        # empty Get Styled
 

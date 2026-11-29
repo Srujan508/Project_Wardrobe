@@ -226,6 +226,49 @@ def test_category_filter_counts(page: Page, seeded):
         assert re.fullmatch(r"[a-z ]+ [a-z -]+", img.get_attribute("alt") or "")
 
 
+def test_archive_search_colour_filter_and_detail_view(page: Page, seeded):
+    open_app(page, "wardrobe")
+    grid = page.locator("#wardrobe-grid .item-card")
+    expect(grid).to_have_count(6)
+    items = page.request.get("/items").json()             # current state (earlier tests edit some items)
+    # search by type text
+    page.get_by_label("Search").fill("jeans")
+    expect(grid).to_have_count(sum(1 for it in items if "jeans" in f"{it['color']} {it['type']}"))
+    page.get_by_label("Search").fill("no-such-piece")
+    expect(page.locator("#wardrobe-grid .empty-state")).to_contain_text("Nothing matches")
+    page.get_by_role("button", name="Clear search").click()
+    expect(grid).to_have_count(6)
+    # colour filter lists only colours that exist, with counts
+    colour = page.get_by_label("Colour", exact=True)
+    present = sorted({it["color"] for it in items})
+    values = [v for v in colour.locator("option").evaluate_all("os => os.map(o => o.value)") if v]
+    assert values == present
+    colour.select_option(present[0])
+    expect(grid).to_have_count(sum(1 for it in items if it["color"] == present[0]))
+    colour.select_option("")
+    # detail view opens from the photo, shows real metadata, closes with Escape
+    first = grid.first
+    first.get_by_role("button", name=re.compile(r"^View .+ larger$")).click()
+    dialog = page.locator("#item-dialog")
+    expect(dialog).to_be_visible()
+    expect(dialog.locator("dt")).to_have_count(6)
+    expect(dialog.locator("#item-dialog-title")).to_have_text(first.locator(".item-title").text_content())   # DOM text, not CSS-capitalised
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+
+
+def test_session_summary_and_outfit_context_tags(page: Page, seeded):
+    open_app(page)
+    summary = page.locator("#session-summary")
+    expect(summary).to_contain_text("Your wardrobe")
+    expect(summary.locator(".session-count").first).to_contain_text("2")        # 2 tops in the seeded wardrobe
+    page.locator("#occasion").select_option("casual")
+    page.locator("#weather").select_option("mild")
+    page.locator("#suggest-btn").click()
+    card = page.locator("#styled-results .outfit-card").first
+    expect(card.locator(".outfit-tags li")).to_have_text(["casual", "mild weather"])
+
+
 # ------------------------------------------------------------------ get styled, feedback, saved
 def test_get_styled_feedback_save_and_remove(page: Page, seeded):
     open_app(page)

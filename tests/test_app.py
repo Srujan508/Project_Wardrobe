@@ -198,3 +198,34 @@ def test_refuses_to_run_open_on_a_space(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="WARDROBE_BASIC_AUTH"):
         importlib.import_module("app.main")
     sys.modules.pop("app.main", None)
+
+
+def test_landing_and_app_routes_and_assets(client):
+    r = client.get("/")
+    assert r.status_code == 200 and "Reimagined by" in r.text and 'id="atelier"' in r.text
+    assert 'src="/static/space.js"' not in r.text            # the map module is lazy-loaded, not render-blocking
+    assert "default-src 'self'" in r.headers["content-security-policy"]
+    a = client.get("/app")
+    assert a.status_code == 200 and 'role="tablist"' in a.text and "/static/theme.css" in a.text
+    for path, ctype in [("/static/theme.css", "text/css"), ("/static/theme-boot.js", "javascript"),
+                        ("/static/landing.js", "javascript"), ("/static/space.js", "javascript"),
+                        ("/static/atelier3d.js", "javascript"), ("/static/vendor/gsap.min.js", "javascript"),
+                        ("/static/vendor/three.module.min.js", "javascript"),
+                        ("/static/data/space.json", "application/json"),
+                        ("/static/fonts/bodoni-moda-latin-wght-normal.woff2", "font/woff2")]:
+        res = client.get(path)
+        assert res.status_code == 200 and ctype in res.headers["content-type"], (path, res.headers.get("content-type"))
+
+
+def test_pairs_endpoint_matches_recommend(client):
+    for col in ["red", "blue", "white"]:
+        client.post("/items", files={"file": (f"{col}.png", png_bytes(col), "image/png")})
+    items = client.get("/items").json()
+    rec = client.post("/recommend", json={"occasion": "any", "weather": "any", "n": 1}).json()["outfits"][0]
+    res = client.post("/pairs", json={"item_ids": rec["item_ids"]}).json()
+    k = len(rec["item_ids"])
+    assert len(res["pairs"]) == k * (k - 1) // 2
+    assert all(0 <= p["score"] <= 1 for p in res["pairs"])
+    assert abs(res["outfit_score"] - rec["score"]) < 1e-3          # same number the recommender showed
+    assert client.post("/pairs", json={"item_ids": [items[0]["id"]]}).status_code == 422
+    assert client.post("/pairs", json={"item_ids": [items[0]["id"], 999999]}).status_code == 404

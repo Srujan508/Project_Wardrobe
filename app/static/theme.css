@@ -1,0 +1,154 @@
+/* Shared visual identity for the landing page and the stylist app.
+   Four curated palettes (two dark, two light). The choice is stored per browser; the default
+   follows the OS theme. Every palette also maps onto the app's own token names, so the app
+   restyles itself without any change to its components.
+   Fonts are self-hosted (the server's CSP allows same-origin only). All are SIL OFL 1.1. */
+
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("/static/fonts/bodoni-moda-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 400 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("/static/fonts/bodoni-moda-latin-wght-italic.woff2") format("woff2-variations");
+  font-weight: 400 900; font-style: italic; font-display: swap;
+}
+@font-face {
+  font-family: "Manrope";
+  src: url("/static/fonts/manrope-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 200 800; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/static/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 100 800; font-style: normal; font-display: swap;
+}
+
+html[data-palette] {
+  --f-display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+  --f-body: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --font: var(--f-body);                       /* the app's body font token */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* ---------------------------------------------------------------- Espresso Camel (dark, default; key "atelier")
+   Warm neutrals after a tailor's workroom: obsidian, espresso, walnut, leather, camel, taupe,
+   porcelain, with olive as the single cool counterpoint. */
+html[data-palette="atelier"] {
+  --bg: #030202; --bg-2: #0d0806; --surface: #140e0b; --surface-2: #1d1511;
+  --ink: #fcfafa; --body: #ddd2c9; --muted: #bfab9e;
+  --line: #2b2019; --line-strong: #4d3122;
+  --accent: #c49c76; --accent-hover: #d6b28f; --accent-ink: #120b07; --accent-soft: #2e2118;
+  --accent-2: #8f9c63;
+  --glow: rgb(196 156 118 / 0.30);
+  --grad-hero: radial-gradient(55% 60% at 68% 40%, rgb(145 109 81 / 0.30), transparent 70%),
+               radial-gradient(35% 40% at 92% 85%, rgb(117 129 78 / 0.14), transparent 70%);
+  --c1: #c49c76; --c2: #9aab6b; --c3: #e8ddd2; --c4: #a0745a; --c5: #d98a5f; --c-misc: #5a4a40;
+  --points-blend: additive;
+  --fabric: #916d51; --fabric-sheen: #f2dcc5; --metal: #b38e6c; --form: #e9e0d6;
+  --good: #9cc98a; --good-soft: #18261a; --bad: #f08c72; --bad-soft: #351a13; --warn: #e6c070; --warn-soft: #33260f;
+  --img-bg: #f6f1ec; --focus: #d6b28f; --skeleton: #1b1410; --skeleton-hi: #261c16;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.6), 0 18px 40px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- Midnight Iris (dark) */
+html[data-palette="midnight"] {
+  --fabric: #6f63c9; --fabric-sheen: #ffc4dd; --metal: #c9c6dc; --form: #e7e5f2;
+
+  --bg: #08090f; --bg-2: #0e1019; --surface: #131623; --surface-2: #1a1e2d;
+  --ink: #f4f3f9; --body: #c8c9d6; --muted: #9093a6;
+  --line: #242839; --line-strong: #3a3f56;
+  --accent: #a194ff; --accent-hover: #bbb2ff; --accent-ink: #0c0a18; --accent-soft: #221f3f;
+  --accent-2: #ff9fc6;
+  --glow: rgb(161 148 255 / 0.35);
+  --grad-hero: radial-gradient(60% 55% at 70% 42%, rgb(161 148 255 / 0.16), transparent 70%),
+               radial-gradient(40% 40% at 88% 80%, rgb(255 159 198 / 0.10), transparent 70%);
+  --c1: #a194ff; --c2: #ff9fc6; --c3: #7fd6c8; --c4: #f3c873; --c5: #8fb9ff; --c-misc: #5b5f78;
+  --points-blend: additive;
+  --good: #72d6a0; --good-soft: #142b20; --bad: #ff8f86; --bad-soft: #3a1b1a; --warn: #f3c46b; --warn-soft: #3a2c12;
+  --img-bg: #f4f3f0; --focus: #bbb2ff; --skeleton: #1c2030; --skeleton-hi: #262b3d;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 32px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- Graphite Copper (dark) */
+html[data-palette="graphite"] {
+  --fabric: #a8684a; --fabric-sheen: #ffd9bf; --metal: #c49a7a; --form: #ebe3da;
+
+  --bg: #0c0b0a; --bg-2: #141210; --surface: #1a1816; --surface-2: #231f1c;
+  --ink: #f6efe7; --body: #d6cdc3; --muted: #a0958a;
+  --line: #2d2925; --line-strong: #4a443e;
+  --accent: #e6a57c; --accent-hover: #f0bc99; --accent-ink: #1a110b; --accent-soft: #3a2a1f;
+  --accent-2: #8cc3c6;
+  --glow: rgb(230 165 124 / 0.32);
+  --grad-hero: radial-gradient(60% 55% at 70% 42%, rgb(230 165 124 / 0.14), transparent 70%),
+               radial-gradient(40% 40% at 88% 80%, rgb(140 195 198 / 0.09), transparent 70%);
+  --c1: #e6a57c; --c2: #8cc3c6; --c3: #d9c78f; --c4: #c79bd6; --c5: #e47f6b; --c-misc: #5e5650;
+  --points-blend: additive;
+  --good: #8ed1a2; --good-soft: #17281c; --bad: #ff9a85; --bad-soft: #3a1d17; --warn: #f0c26d; --warn-soft: #382a12;
+  --img-bg: #f5f1ec; --focus: #f0bc99; --skeleton: #221f1c; --skeleton-hi: #2c2824;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 32px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- Porcelain Cobalt (light) */
+html[data-palette="porcelain"] {
+  --fabric: #2f43cf; --fabric-sheen: #c9d2ff; --metal: #9aa1b5; --form: #fbfbfd;
+
+  --bg: #f4f5f8; --bg-2: #eaecf1; --surface: #ffffff; --surface-2: #f0f2f6;
+  --ink: #11121a; --body: #383b49; --muted: #5c6072;
+  --line: #dcdfe7; --line-strong: #b7bccb;
+  --accent: #2f43cf; --accent-hover: #2232ad; --accent-ink: #ffffff; --accent-soft: #e4e7fb;
+  --accent-2: #d84a74;
+  --glow: rgb(47 67 207 / 0.18);
+  --grad-hero: radial-gradient(60% 55% at 70% 42%, rgb(47 67 207 / 0.09), transparent 70%),
+               radial-gradient(40% 40% at 88% 80%, rgb(216 74 116 / 0.07), transparent 70%);
+  --c1: #2f43cf; --c2: #d84a74; --c3: #12877a; --c4: #b9790d; --c5: #6a3fc2; --c-misc: #a3a8b8;
+  --points-blend: normal;
+  --good: #19703f; --good-soft: #e3f3e9; --bad: #b42318; --bad-soft: #fbe9e7; --warn: #8a5300; --warn-soft: #fdf1dc;
+  --img-bg: #ffffff; --focus: #2f43cf; --skeleton: #e7e9ef; --skeleton-hi: #f3f4f8;
+  --shadow: 0 1px 2px rgb(17 18 26 / 0.05), 0 12px 30px rgb(17 18 26 / 0.07);
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------- Sage Atelier (light) */
+html[data-palette="sage"] {
+  --fabric: #2c6849; --fabric-sheen: #d7efdd; --metal: #a98c63; --form: #f7f6f0;
+
+  --bg: #eef1ec; --bg-2: #e3e8e0; --surface: #f8faf6; --surface-2: #e8ede5;
+  --ink: #152018; --body: #354236; --muted: #56645a;
+  --line: #d2dacd; --line-strong: #adb9a8;
+  --accent: #2c6849; --accent-hover: #21533a; --accent-ink: #ffffff; --accent-soft: #d9e8de;
+  --accent-2: #b06a3d;
+  --glow: rgb(44 104 73 / 0.16);
+  --grad-hero: radial-gradient(60% 55% at 70% 42%, rgb(44 104 73 / 0.09), transparent 70%),
+               radial-gradient(40% 40% at 88% 80%, rgb(176 106 61 / 0.08), transparent 70%);
+  --c1: #2c6849; --c2: #b06a3d; --c3: #3f6fa8; --c4: #8f7a17; --c5: #9a4a6a; --c-misc: #a9b3a4;
+  --points-blend: normal;
+  --good: #1f6b3f; --good-soft: #dfeee4; --bad: #a8321f; --bad-soft: #f7e4df; --warn: #7d5200; --warn-soft: #f6ead2;
+  --img-bg: #ffffff; --focus: #2c6849; --skeleton: #e0e6dc; --skeleton-hi: #eef2eb;
+  --shadow: 0 1px 2px rgb(21 32 24 / 0.05), 0 12px 30px rgb(21 32 24 / 0.07);
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------- palette switcher (both pages) */
+.palette-switch { display: inline-flex; gap: 6px; padding: 4px; border-radius: 999px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.palette-switch button {
+  width: 22px; height: 22px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  background: conic-gradient(from 210deg, var(--sw-a) 0 50%, var(--sw-b) 50% 100%);
+  box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.35);
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+}
+.palette-switch button:hover { transform: scale(1.12); }
+.palette-switch button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
+.palette-switch button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.palette-switch [data-palette-choice="atelier"]   { --sw-a: #030202; --sw-b: #c49c76; }
+.palette-switch [data-palette-choice="midnight"]  { --sw-a: #08090f; --sw-b: #a194ff; }
+.palette-switch [data-palette-choice="graphite"]  { --sw-a: #1a1816; --sw-b: #e6a57c; }
+.palette-switch [data-palette-choice="porcelain"] { --sw-a: #f4f5f8; --sw-b: #2f43cf; }
+.palette-switch [data-palette-choice="sage"]      { --sw-a: #e3e8e0; --sw-b: #2c6849; }

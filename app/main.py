@@ -9,6 +9,7 @@ import base64
 import binascii
 import io
 import json
+import mimetypes
 import os
 import secrets
 import threading
@@ -29,7 +30,7 @@ from pydantic import BaseModel, Field
 from app.db import FeedbackRow, ItemRow, SavedOutfitRow, make_session_factory
 from app.study import build_router as build_study_router
 from src.color import NAMED_COLORS, rgb_to_hsv01
-from src.recommender import Item, recommend
+from src.recommender import Item, _fallback_calibrate, pair_matrix, recommend
 from src.utils import load_config, project_path
 from src.wardrobe_rules import APP_CATEGORIES, OCCASIONS, TYPES, WEATHER
 
@@ -46,6 +47,10 @@ ALLOWED_HOSTS = ([h.strip() for h in os.environ["WARDROBE_ALLOWED_HOSTS"].split(
                  if os.environ.get("WARDROBE_ALLOWED_HOSTS")
                  else CFG["app"].get("allowed_hosts", ["127.0.0.1", "localhost"]))
 Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+# static files are served with nosniff, so their types must be right on every OS (Windows lacks these)
+mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("application/json", ".json")
 if os.environ.get("SPACE_ID") and not os.environ.get("WARDROBE_BASIC_AUTH"):
     # Hosted on a Hugging Face Space: the app has no accounts, so refuse to run without a login.
     raise RuntimeError("Set the WARDROBE_BASIC_AUTH secret (user:password) before running on a public host")
@@ -174,6 +179,10 @@ class ItemUpdate(BaseModel):
     warmth: int | None = Field(None, ge=1, le=5)
 
 
+class PairsReq(BaseModel):
+    item_ids: Annotated[list[Id], Field(min_length=2, max_length=8)]
+
+
 class RecReq(BaseModel):
     occasion: Literal["any", "casual", "smart casual", "formal"] = "any"
     weather: Literal["any", "hot", "mild", "cold"] = "any"
@@ -289,6 +298,7 @@ def options():
     return {"types": {t: {"category": v.category, "formality": v.formality, "warmth": v.warmth}
                       for t, v in TYPES.items()},
             "categories": list(APP_CATEGORIES), "colors": list(NAMED_COLORS),
+            "color_values": {n: "#%02x%02x%02x" % rgb for n, rgb in NAMED_COLORS.items()},
             "occasions": list(OCCASIONS), "weather": list(WEATHER),
             "model": _model_name(),
             "study_available": _model_name() is not None and (proc / "embeddings.npy").exists()}
@@ -299,6 +309,30 @@ def _model_name() -> str | None:
 
 
 # ---------------------------------------------------------------- recommend
+@app.post("/pairs")
+def pair_scores(req: PairsReq, db=Depends(get_db)):
+    """Read-only: the model's score for every pair in a set of items (what an outfit score averages)."""
+    ids = list(dict.fromkeys(req.item_ids))
+    rows = {r.id: r for r in db.query(ItemRow).filter(ItemRow.id.in_(ids)).all()}
+    missing = [i for i in ids if i not in rows]
+    if missing:
+        raise HTTPException(404, f"Unknown item id(s): {missing}")
+    ordered = [rows[i] for i in ids]
+    items = [Item(r.id, r.category, r.type, r.color_name, r.hsv(), r.formality, r.warmth, r.emb()) for r in ordered]
+    scorer = STATE.get("scorer")
+    S = pair_matrix(items, scorer)
+    calibrate = scorer.calibrate if scorer is not None else _fallback_calibrate
+    pairs = []
+    for i in range(len(items)):
+        for j in range(i + 1, len(items)):
+            raw = float(S[i, j])
+            pairs.append({"a": ids[i], "b": ids[j], "raw": round(raw, 4),
+                          "score": round(float(calibrate([raw])[0]), 4)})
+    mean_raw = sum(p["raw"] for p in pairs) / len(pairs)
+    return {"model": _model_name(), "items": [r.to_dict() for r in ordered], "pairs": pairs,
+            "outfit_score": round(float(calibrate([mean_raw])[0]), 4)}
+
+
 @app.post("/recommend")
 def recommend_ep(req: RecReq, db=Depends(get_db)):
     rows = db.query(ItemRow).all()
@@ -349,5 +383,10 @@ def delete_saved(saved_id: PathId, db=Depends(get_db)):
 
 
 @app.get("/")
-def index():
+def landing():
+    return FileResponse(STATIC / "landing.html")
+
+
+@app.get("/app")
+def stylist_app():
     return FileResponse(STATIC / "index.html")

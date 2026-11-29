@@ -256,6 +256,7 @@ function goTo(name) {
 function onShowTab(name, changed) {
   if (!state.options) return;          // init() renders once options arrive
   if (name === "wardrobe") loadWardrobe();
+  else if (name === "styled") fetchItems().catch(() => {});
   else if (name === "saved") loadSaved();
   else if (name === "study") startStudy();
 }
@@ -264,6 +265,7 @@ function onShowTab(name, changed) {
 async function fetchItems() {
   state.items = await api("/items");
   state.itemsLoaded = true;
+  renderSessionSummary();
   return state.items;
 }
 
@@ -314,8 +316,10 @@ function itemCard(item) {
   const del = h("button", { type: "button", class: "btn small" }, "Delete");
   del.setAttribute("aria-describedby", titleId);
 
+  const view = h("button", { type: "button", class: "img-well img-button", "aria-label": `View ${itemLabel(item)} larger` }, img);
+  view.addEventListener("click", () => openItemDialog(card._item));
   card.append(
-    h("div", { class: "img-well" }, img),
+    view,
     h("div", { class: "item-body" },
       title, meta, conf, hint,
       h("div", { class: "item-controls" },
@@ -385,6 +389,7 @@ const userTyped = new Set();       // item ids whose type the user picked in thi
 function fillCard(card, item) {
   card._item = item;
   const img = $("img", card);
+  $(".img-button", card)?.setAttribute("aria-label", `View ${itemLabel(item)} larger`);
   const src = safeUrl(item.image);
   if (img.getAttribute("src") !== src) img.src = src;
   img.alt = itemLabel(item);
@@ -403,6 +408,22 @@ function fillCard(card, item) {
   if (![...cSel.options].some((o) => o.value === item.color)) cSel.prepend(h("option", { value: item.color, text: item.color }));
   tSel.value = item.type;
   cSel.value = item.color;
+}
+
+function openItemDialog(item) {
+  const dlg = $("#item-dialog");
+  if (!dlg || !item) return;
+  $("#item-dialog-img").src = safeUrl(item.image);
+  $("#item-dialog-img").alt = itemLabel(item);
+  $("#item-dialog-title").textContent = itemLabel(item);
+  const rows = [
+    ["Category", CATEGORY_LABELS[item.category] || item.category],
+    ["Type", item.type], ["Colour", item.color],
+    ["Formality", `${item.formality} of 5`], ["Warmth", `${item.warmth} of 5`],
+    ["Type confidence", userTyped.has(item.id) ? "set by you" : pct(item.type_confidence)],
+  ];
+  $("#item-dialog-meta").replaceChildren(...rows.flatMap(([k, v]) => [h("dt", { text: k }), h("dd", { text: v })]));
+  dlg.showModal();
 }
 
 function removeItemCards(id) {
@@ -442,9 +463,36 @@ function renderChips() {
   if (focusedCat) box.querySelector(`[data-category="${CSS.escape(focusedCat)}"]`)?.focus();
 }
 
+function archiveQuery() {
+  return { text: ($("#wardrobe-search")?.value || "").trim().toLowerCase(), color: $("#wardrobe-color")?.value || "" };
+}
+function visibleItems() {
+  const { text, color } = archiveQuery();
+  return state.items.filter((it) => (state.filter === "all" || it.category === state.filter)
+    && (!color || it.color === color)
+    && (!text || `${it.color} ${it.type} ${CATEGORY_LABELS[it.category] || it.category}`.toLowerCase().includes(text)));
+}
+function renderColorFilter() {
+  const sel = $("#wardrobe-color");
+  if (!sel) return;
+  const keep = sel.value;
+  const present = [...new Set(state.items.map((it) => it.color))].sort();
+  sel.replaceChildren(h("option", { value: "", text: "All colours" }), ...present.map((c) =>
+    h("option", { value: c, text: `${c} (${state.items.filter((it) => it.color === c).length})` })));
+  sel.value = present.includes(keep) ? keep : "";
+}
+
 function renderWardrobeGrid() {
   const grid = $("#wardrobe-grid");
-  const shown = state.filter === "all" ? state.items : state.items.filter((it) => it.category === state.filter);
+  renderColorFilter();
+  const shown = visibleItems();
+  const q = archiveQuery();
+  if (state.items.length && !shown.length && (q.text || q.color)) {
+    grid.replaceChildren(emptyState("Nothing matches", "Try another search or colour.", [
+      actionButton("Clear search", () => { $("#wardrobe-search").value = ""; $("#wardrobe-color").value = ""; renderWardrobeGrid(); }, true)]));
+    announce($("#wardrobe-status"), "No pieces match.");
+    return;
+  }
   if (!state.items.length) {
     grid.replaceChildren(emptyState("Your wardrobe is empty",
       "Add photos of your clothes and they'll show up here, ready to mix into outfits.",
@@ -484,8 +532,7 @@ async function loadWardrobe() {
     renderChips();
     // don't rebuild under the user's focus (e.g. mid-edit) if nothing changed
     const ids = [...grid.querySelectorAll(".item-card")].map((c) => c._item?.id).join(",");
-    const want = (state.filter === "all" ? state.items : state.items.filter((it) => it.category === state.filter))
-      .map((it) => it.id).join(",");
+    const want = visibleItems().map((it) => it.id).join(",");
     if (ids !== want || !ids) renderWardrobeGrid();
     else for (const c of grid.querySelectorAll(".item-card")) fillCard(c, state.items.find((x) => x.id === c._item.id));
   } catch (e) {
@@ -497,21 +544,30 @@ async function loadWardrobe() {
   }
 }
 
+let searchTimer = 0;
+$("#wardrobe-search")?.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderWardrobeGrid, 120); });
+$("#wardrobe-color")?.addEventListener("change", renderWardrobeGrid);
+$("#item-dialog-close")?.addEventListener("click", () => $("#item-dialog").close());
+$("#item-dialog")?.addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
 // ------------------------------------------------------------------ outfit card
 function stripScoreSentence(text) {
   // the server's explanation ends with "NN% compatibility estimate." which the card already shows
   return String(text ?? "").replace(/\s*\d{1,3}% compatibility estimate\.?\s*$/i, "").trim();
 }
 
-function outfitCard(outfit, { index, saved = false } = {}) {
+function outfitCard(outfit, { index, saved = false, context = null } = {}) {
   const titleId = nextId("outfit");
   const items = outfit.items || [];
   const score = Math.max(0, Math.min(1, Number(outfit.score) || 0));
-  const card = h("article", { class: "outfit-card", "aria-labelledby": titleId });
+  const card = h("article", { class: "outfit-card", "aria-labelledby": titleId, dataset: { pieces: String(items.length) } });
   const name = saved ? `Saved outfit${index ? " " + index : ""}` : `Outfit ${index}`;
+  const tags = context ? h("ul", { class: "outfit-tags", "aria-label": "Chosen for" },
+    h("li", { text: context.occasion === "any" ? "any occasion" : context.occasion }),
+    h("li", { text: context.weather === "any" ? "any weather" : `${context.weather} weather` })) : null;
   card.append(
     h("div", { class: "outfit-head" },
-      h("h3", { id: titleId, text: name }),
+      h("div", { class: "outfit-name" }, h("h3", { id: titleId, text: name }), tags),
       h("p", { class: "score" }, h("strong", { text: pct(score) }), " compatibility estimate")),
     h("div", { class: "score-bar", "aria-hidden": "true" }, h("span", { style: `width:${Math.round(score * 100)}%` })),
     items.length
@@ -639,6 +695,17 @@ function readCount() {
   return ok ? n : null;
 }
 
+function renderSessionSummary() {
+  const box = $("#session-summary");
+  if (!box) return;
+  const n = (c) => state.items.filter((it) => it.category === c).length;
+  const parts = [["tops", n("tops")], ["bottoms", n("bottoms")], ["dresses", n("all-body")], ["shoes", n("shoes")], ["layers", n("outerwear")]];
+  box.replaceChildren(
+    h("span", { class: "session-label", text: state.items.length ? "Your wardrobe" : "Your wardrobe is empty" }),
+    ...parts.map(([label, k]) => h("span", { class: "session-count" + (k ? "" : " is-zero") }, h("b", { text: k }), ` ${label}`)),
+    h("button", { type: "button", class: "btn small", onclick: () => goTo("add") }, "Add clothes"));
+}
+
 let styledController = null;
 $("#styled-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -665,7 +732,7 @@ $("#styled-form").addEventListener("submit", async (e) => {
       box.replaceChildren(noOutfitsState(occasion, weather));
       announce($("#styled-status"), "No outfits found.");
     } else {
-      box.replaceChildren(...outfits.map((o, i) => outfitCard(o, { index: i + 1 })));
+      box.replaceChildren(...outfits.map((o, i) => outfitCard(o, { index: i + 1, context: { occasion, weather } })));
       announce($("#styled-status"), `${outfits.length} outfit${outfits.length === 1 ? "" : "s"} found.`);
     }
   } catch (err) {

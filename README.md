@@ -4,6 +4,32 @@ An outfit-compatibility model trained on **Polyvore Outfits**, evaluated on the 
 compatibility-AUC and fill-in-the-blank (FITB) benchmarks, and served as a wardrobe app:
 upload photos of your clothes and get outfit suggestions for an occasion and the weather, each with an explanation.
 
+![Landing page in the Espresso Camel palette: a lit 3D dress form beside the headline](results/screenshots/landing-atelier.png)
+
+The site has two pages.
+
+**`/`**, the landing page:
+- **Hero:** a studio-lit 3D dress form built in Three.js, with a satin drape, a brass stand and floating fabric swatches. It's an illustration only: the app does not do virtual try-on.
+- **Atelier:** an editorial spread built from your own wardrobe photos.
+- **The AI:** the model's real pair-score matrix for your current best outfit, from `POST /pairs`, plus each piece's colour.
+- **Compatibility map:** the trained model's space in 3D.
+  - 3,106 real held-out items, placed by Model A.
+  - Each thread is one real outfit.
+  - Drag to turn, pinch or click-then-scroll to zoom, filter by category, and point at a dot to trace its outfit.
+- **Results:** the measured test-set numbers.
+
+**`/app`**, the stylist:
+- **Get Styled:** a styling session that shows how many pieces you have in each slot. Outfit layouts lead with the main piece, with occasion and weather tags.
+- **My Wardrobe:** an archive with search, a colour filter and a detail view for each piece.
+- **Add Clothes, Saved Outfits and Style Study:** all restyled.
+
+Both pages share five palettes: Espresso Camel (the default, after the ThreadLab palette), Midnight Iris, Graphite Copper,
+Porcelain Cobalt and Sage Atelier. The choice is saved in your browser, and the 3D materials change with it.
+
+| Midnight Iris | Porcelain Cobalt | Sage Atelier |
+|---|---|---|
+| ![Landing page, Midnight Iris palette](results/screenshots/landing-midnight.png) | ![Landing page, Porcelain Cobalt palette](results/screenshots/landing-porcelain.png) | ![Landing page, Sage Atelier palette](results/screenshots/landing-sage.png) |
+
 ![Demo: uploading clothes, getting outfit suggestions, and the style study](results/demo.gif)
 
 | Get Styled | My Wardrobe (dark mode) | Style Study |
@@ -46,7 +72,14 @@ src/wardrobe_rules.py     clothing types -> category, formality, warmth
 src/recommender.py        Step 9: filters, outfit search (top+bottom or one-piece), diversity, explanations
 app/main.py, app/db.py    Step 10: FastAPI + SQLite backend (hardened; optional login)
 app/study.py              Step 7: human style study (AI pick vs random pick, Wilson interval)
-app/static/               Step 11: frontend (vanilla JS, accessible, light/dark, mobile)
+app/static/               Step 11: frontend, no build step
+  landing.*                 landing page (GSAP entrance and scroll motion, live sections)
+  atelier3d.js              hero scene: procedural dress form, satin drape, studio lighting
+  space.js                  interactive compatibility map (OrbitControls, filters, outfit tracing)
+  index.html, app.*         the stylist app (served at /app)
+  theme.css, theme-boot.js  shared palettes, self-hosted fonts, palette switcher
+  vendor/, fonts/, data/    three.js 0.170 + OrbitControls/RoomEnvironment (MIT), GSAP 3.12.5 + ScrollTrigger
+                            (GSAP standard no-charge licence), Bodoni Moda / Manrope / JetBrains Mono (OFL), space.json
 deploy/                   Hugging Face Space instructions
 scripts/                  download, baselines, embed, colors, train, calibrate, eval, demo GIF, Space bundle
 tests/                    unit, integration (tests/integration) and browser e2e (tests/e2e)
@@ -100,7 +133,8 @@ venv\Scripts\python -m scripts.calibrate --model B
 venv\Scripts\python -m scripts.run_eval --model B --split test
 
 # App
-venv\Scripts\uvicorn app.main:app --reload         # http://127.0.0.1:8000  (API docs at /docs)
+venv\Scripts\uvicorn app.main:app --reload         # http://127.0.0.1:8000 (landing), /app (stylist), /docs (API)
+venv\Scripts\python -m scripts.export_space        # rebuild the landing page's 3D map from the trained model
 
 # Demo GIF (starts its own temp server; your wardrobe is untouched)
 venv\Scripts\python -m scripts.make_demo_gif        # results/demo.gif
@@ -199,13 +233,15 @@ By default there is no login, because the app is meant for `localhost`. For host
 Hardening in `app/main.py`:
 - Host allow-list (DNS rebinding) and exact same-origin check on writes (CSRF).
 - Upload limits: 15 MB body cap (enforced before reading; chunked bodies refused), JPEG/PNG/WEBP only,
-  40 MP pixel cap checked before decoding (image bombs), server-generated filenames.
+  25 MP pixel cap checked before decoding (image bombs), server-generated filenames.
 - Validated request bounds; 422 errors never echo input back.
 - Checkpoints loaded with `weights_only=True`; calibrators are JSON tied to the checkpoint's SHA-256.
 - Docker image runs as a non-root user with pinned dependencies.
 - At most 2 uploads are decoded/tagged at once (bounded memory under concurrent uploads).
 - Strict Content-Security-Policy (same-origin scripts only, no framing) and `nosniff` on every response.
   The frontend never uses `innerHTML`.
+  three.js, GSAP and the fonts are vendored and served from the app itself, so the page loads nothing from
+  other hosts. `POST /pairs` accepts 2 to 8 known item ids and returns 404 for unknown ones.
 - Style study:
   - only held-out test images are served (digit IDs only);
   - rounds are created by POST, so a link or an `<img>` on another site can't create them;
