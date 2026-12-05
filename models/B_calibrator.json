@@ -1,0 +1,7 @@
+{
+  "coef": 0.45975443720817566,
+  "intercept": 0.318363755941391,
+  "model_sha256": "8c27f5d2c76aebfb015e61c5835386dfc01855a19dfe54aec50c3ad940037e57",
+  "fit_on": "valid",
+  "n_pairs": 100000
+}
